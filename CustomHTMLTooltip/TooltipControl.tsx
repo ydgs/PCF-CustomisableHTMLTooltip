@@ -1,19 +1,14 @@
-// TooltipControl.tsx
-// Pure JS/TS React component for PCF Tooltip
 import * as React from "react";
 
-// Simple HTML sanitizer with spacing reset (for demo; use DOMPurify or similar for production)
 function sanitizeHTML(html: string): string {
     const template = document.createElement('template');
     template.innerHTML = html;
-    // Remove script/style tags and event handlers
     Array.from(template.content.querySelectorAll('script, style')).forEach(el => el.remove());
     Array.from(template.content.querySelectorAll('*')).forEach(el => {
         Array.from(el.attributes).forEach(attr => {
             if (attr.name.startsWith('on')) el.removeAttribute(attr.name);
         });
         
-        // Add inline styles to reset spacing for common elements
         const tagName = el.tagName.toLowerCase();
         if (['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'span'].includes(tagName)) {
             const existingStyle = el.getAttribute('style') || '';
@@ -27,14 +22,10 @@ function sanitizeHTML(html: string): string {
 export interface TooltipControlProps {
     tooltipContent: string;
     placement: 'top' | 'bottom' | 'left' | 'right';
-    containerWidth?: number;
-    containerHeight?: number;
     containerBgColor?: string;
     tooltipWidth?: number;
     tooltipHeight?: number;
     contentHeightAutoResizable?: boolean;
-    containerX?: number;
-    containerY?: number;
     arrowSize?: number;
     arrowColor?: string;
     tooltipOffset?: number;
@@ -56,20 +47,15 @@ export interface TooltipControlProps {
     paddingRight?: number;
     paddingBottom?: number;
     paddingLeft?: number;
-    // isVisible is now managed internally
 }
 
 export const TooltipControl: React.FC<TooltipControlProps> = ({
     tooltipContent,
     placement,
-    containerWidth,
-    containerHeight,
     containerBgColor,
     tooltipWidth,
     tooltipHeight,
     contentHeightAutoResizable = true,
-    containerX,
-    containerY,
     arrowSize = 8,
     arrowColor,
     tooltipOffset = 8,
@@ -106,24 +92,20 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
         const shouldShow = isContainerHovered || isTooltipHovered;
         
         if (shouldShow && !isVisible) {
-            // Show tooltip with delay
             if (showTimeout.current) clearTimeout(showTimeout.current);
             if (hideTimeout.current) clearTimeout(hideTimeout.current);
             
             showTimeout.current = setTimeout(() => {
                 setIsVisible(true);
                 setIsAnimating(true);
-                // Reset animation after transition completes
                 setTimeout(() => setIsAnimating(false), transitionDuration);
             }, hoverDelay);
         } else if (!shouldShow && isVisible) {
-            // Hide tooltip with delay
             if (showTimeout.current) clearTimeout(showTimeout.current);
             if (hideTimeout.current) clearTimeout(hideTimeout.current);
             
             hideTimeout.current = setTimeout(() => {
                 setIsAnimating(true);
-                // Hide after animation completes
                 setTimeout(() => {
                     setIsVisible(false);
                     setIsAnimating(false);
@@ -132,7 +114,6 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
         }
     }, [isContainerHovered, isTooltipHovered, isVisible, hoverDelay, hideDelay, transitionDuration]);
 
-    // Positioning logic using Floating UI
     React.useEffect(() => {
         if (!isVisible || !tooltipRef.current || !targetRef.current || !arrowRef.current) return;
         (async () => {
@@ -148,7 +129,6 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
                 top: `${result.y}px`
             });
             
-            // Position the arrow
             const arrowData = result.middlewareData.arrow;
             if (arrowData) {
                 const side = result.placement.split('-')[0] as 'top' | 'bottom' | 'left' | 'right';
@@ -187,7 +167,6 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
                     top: `${result.y}px`
                 });
                 
-                // Position the arrow
                 const arrowData = result.middlewareData.arrow;
                 if (arrowData) {
                     const side = result.placement.split('-')[0] as 'top' | 'bottom' | 'left' | 'right';
@@ -217,7 +196,6 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
         };
     }, [isVisible, placement, tooltipContent, arrowSize, tooltipOffset]);
 
-    // Get animation transform based on type and direction
     const getAnimationTransform = () => {
         if (animationType === 'scale') {
             return isAnimating ? 'scale(1)' : 'scale(0.8)';
@@ -231,10 +209,9 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
             };
             return transforms[animationDirection] || transforms.up;
         }
-        return 'none'; // For 'fade' animation
+        return 'none';
     };
 
-    // Get transition property
     const getTransition = () => {
         const duration = `${transitionDuration}ms`;
         if (animationType === 'fade') {
@@ -247,7 +224,6 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
         return `opacity ${duration} ease-in-out`;
     };
 
-    // Build custom padding or use default
     const buildPadding = () => {
         if (paddingTop !== undefined || paddingRight !== undefined || paddingBottom !== undefined || paddingLeft !== undefined) {
             const top = paddingTop ?? 0;
@@ -256,10 +232,9 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
             const left = paddingLeft ?? 0;
             return `${top}px ${right}px ${bottom}px ${left}px`;
         }
-        return '12px'; // Default padding
+        return '12px';
     };
 
-    // Build custom box shadow or use default
     const buildBoxShadow = () => {
         if (shadowOffsetX !== undefined || shadowOffsetY !== undefined || shadowBlur !== undefined || shadowSpread !== undefined || shadowColor !== undefined) {
             const offsetX = shadowOffsetX ?? 0;
@@ -269,21 +244,20 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
             const color = shadowColor ?? 'rgba(0,0,0,0.15)';
             return `${offsetX}px ${offsetY}px ${blur}px ${spread}px ${color}`;
         }
-        return '0 2px 12px rgba(0,0,0,0.15)'; // Default shadow
+        return '0 2px 12px rgba(0,0,0,0.15)';
     };
 
-    // Render a container that shows the tooltip on hover
     return (
         <div
             style={{
-                display: 'inline-block',
+                display: 'block',
                 position: 'relative',
-                width: containerWidth,
-                height: containerHeight,
+                width: '100%',
+                height: '100%',
                 background: containerBgColor ?? undefined,
                 transition: 'background 0.2s',
-                left: containerX,
-                top: containerY
+                left: 0,
+                top: 0
             }}
             ref={targetRef}
             onMouseEnter={() => {
@@ -359,6 +333,3 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
         </div>
     );
 };
-
-// Usage example for HTML sanitization:
-// <TooltipControl tooltipContent="<b>Hello <i>World</i> <span style='color:red'>!</span> <i class='fa fa-info-circle'></i></b>" ... />
