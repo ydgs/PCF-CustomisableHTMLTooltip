@@ -31,6 +31,7 @@
   <property name="paddingRight" display-name-key="Padding Right" description-key="Right padding inside the tooltip (px)" of-type="Whole.None" usage="bound" required="false" />
   <property name="paddingBottom" display-name-key="Padding Bottom" description-key="Bottom padding inside the tooltip (px)" of-type="Whole.None" usage="bound" required="false" />
   <property name="paddingLeft" display-name-key="Padding Left" description-key="Left padding inside the tooltip (px)" of-type="Whole.None" usage="bound" required="false" />
+  <property name="escapeContainer" display-name-key="Escape Container" description-key="Allow tooltip to escape parent container boundaries (useful for galleries)" of-type="TwoOptions" usage="bound" required="false" />
     <resources>
       <code path="index.ts" order="1"/>
     </resources>

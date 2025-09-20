@@ -48,6 +48,7 @@ export class CustomHTMLTooltip implements ComponentFramework.StandardControl<IIn
                 paddingRight: context.parameters.paddingRight?.raw || undefined,
                 paddingBottom: context.parameters.paddingBottom?.raw || undefined,
                 paddingLeft: context.parameters.paddingLeft?.raw || undefined,
+                escapeContainer: context.parameters.escapeContainer?.raw || false,
             })
         );
     }

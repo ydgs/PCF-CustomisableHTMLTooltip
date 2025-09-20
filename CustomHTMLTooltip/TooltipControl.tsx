@@ -1,4 +1,5 @@
 import * as React from "react";
+import { createPortal } from "react-dom";
 
 function sanitizeHTML(html: string): string {
     const template = document.createElement('template');
@@ -18,6 +19,102 @@ function sanitizeHTML(html: string): string {
     });
     return template.innerHTML;
 }
+
+interface TooltipContentProps {
+    tooltipRef: React.RefObject<HTMLDivElement | null>;
+    arrowRef: React.RefObject<HTMLDivElement | null>;
+    onMouseEnter: () => void;
+    onMouseLeave: () => void;
+    tooltipWidth?: number;
+    tooltipHeight?: number;
+    contentHeightAutoResizable: boolean;
+    borderRadius?: number;
+    borderWidth?: number;
+    borderColor?: string;
+    borderStyle?: string;
+    buildBoxShadow: () => string;
+    buildPadding: () => string;
+    getTransition: () => string;
+    isAnimating: boolean;
+    isVisible: boolean;
+    getAnimationTransform: () => string;
+    arrowSize: number;
+    arrowColor?: string;
+    tooltipContent: string;
+}
+
+const TooltipContent: React.FC<TooltipContentProps> = ({
+    tooltipRef,
+    arrowRef,
+    onMouseEnter,
+    onMouseLeave,
+    tooltipWidth,
+    tooltipHeight,
+    contentHeightAutoResizable,
+    borderRadius,
+    borderWidth,
+    borderColor,
+    borderStyle,
+    buildBoxShadow,
+    buildPadding,
+    getTransition,
+    isAnimating,
+    isVisible,
+    getAnimationTransform,
+    arrowSize,
+    arrowColor,
+    tooltipContent
+}) => (
+    <div
+        ref={tooltipRef}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+        style={{
+            position: 'absolute',
+            zIndex: 9999,
+            width: tooltipWidth,
+            height: contentHeightAutoResizable ? undefined : tooltipHeight,
+            background: '#fff',
+            color: '#222',
+            borderRadius: borderRadius ?? 8,
+            borderWidth: borderWidth,
+            borderColor: borderColor,
+            borderStyle: borderStyle,
+            boxShadow: buildBoxShadow(),
+            padding: buildPadding(),
+            fontSize: 14,
+            pointerEvents: 'auto',
+            transition: getTransition(),
+            opacity: isAnimating ? 1 : (isVisible ? 1 : 0),
+            transform: getAnimationTransform(),
+            whiteSpace: 'normal',
+            wordBreak: 'break-word',
+            maxWidth: tooltipWidth ?? 320,
+            maxHeight: contentHeightAutoResizable ? undefined : tooltipHeight,
+            overflowY: contentHeightAutoResizable ? undefined : 'auto'
+        }}
+    >
+        <div
+            ref={arrowRef}
+            style={{
+                position: 'absolute',
+                width: arrowSize,
+                height: arrowSize,
+                background: arrowColor || '#fff',
+                transform: 'rotate(45deg)',
+                zIndex: -1
+            }}
+        />
+        <div 
+            style={{
+                margin: 0,
+                padding: 0,
+                lineHeight: 'normal'
+            }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHTML(tooltipContent) }} 
+        />
+    </div>
+);
 
 export interface TooltipControlProps {
     tooltipContent: string;
@@ -47,6 +144,7 @@ export interface TooltipControlProps {
     paddingRight?: number;
     paddingBottom?: number;
     paddingLeft?: number;
+    escapeContainer?: boolean;
 }
 
 export const TooltipControl: React.FC<TooltipControlProps> = ({
@@ -76,7 +174,8 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
     paddingTop,
     paddingRight,
     paddingBottom,
-    paddingLeft
+    paddingLeft,
+    escapeContainer = false
 }) => {
     const [isContainerHovered, setIsContainerHovered] = React.useState(false);
     const [isTooltipHovered, setIsTooltipHovered] = React.useState(false);
@@ -119,14 +218,18 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
         (async () => {
             const floating = await import('@floating-ui/dom');
             const { computePosition, offset, flip, shift, arrow } = floating;
+            
+            const strategy = escapeContainer ? 'fixed' : 'absolute';
             const result = await computePosition(targetRef.current!, tooltipRef.current!, {
                 placement,
+                strategy,
                 middleware: [offset(tooltipOffset), flip(), shift(), arrow({ element: arrowRef.current! })]
             });
             
             Object.assign(tooltipRef.current!.style, {
                 left: `${result.x}px`,
-                top: `${result.y}px`
+                top: `${result.y}px`,
+                position: strategy
             });
             
             const arrowData = result.middlewareData.arrow;
@@ -149,7 +252,7 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
                 });
             }
         })().catch(() => null);
-    }, [isVisible, placement, tooltipContent, arrowSize, tooltipOffset]);
+    }, [isVisible, placement, tooltipContent, arrowSize, tooltipOffset, escapeContainer]);
 
     React.useEffect(() => {
         const reposition = () => {
@@ -270,11 +373,11 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
                 setIsContainerHovered(false);
             }}
         >
-            {/* Replace with your actual content or children */}
             <div style={{ width: '100%', height: '100%' }} />
-            {(isVisible || isAnimating) && (
-                <div
-                    ref={tooltipRef}
+            {(isVisible || isAnimating) && !escapeContainer && (
+                <TooltipContent
+                    tooltipRef={tooltipRef}
+                    arrowRef={arrowRef}
                     onMouseEnter={() => {
                         if (hideTimeout.current) clearTimeout(hideTimeout.current);
                         if (showTimeout.current) clearTimeout(showTimeout.current);
@@ -284,51 +387,55 @@ export const TooltipControl: React.FC<TooltipControlProps> = ({
                         if (showTimeout.current) clearTimeout(showTimeout.current);
                         setIsTooltipHovered(false);
                     }}
-                    style={{
-                        position: 'absolute',
-                        zIndex: 9999,
-                        width: tooltipWidth,
-                        height: contentHeightAutoResizable ? undefined : tooltipHeight,
-                        background: '#fff',
-                        color: '#222',
-                        borderRadius: borderRadius ?? 8,
-                        borderWidth: borderWidth,
-                        borderColor: borderColor,
-                        borderStyle: borderStyle,
-                        boxShadow: buildBoxShadow(),
-                        padding: buildPadding(),
-                        fontSize: 14,
-                        pointerEvents: 'auto',
-                        transition: getTransition(),
-                        opacity: isAnimating ? 1 : (isVisible ? 1 : 0),
-                        transform: getAnimationTransform(),
-                        whiteSpace: 'normal',
-                        wordBreak: 'break-word',
-                        maxWidth: tooltipWidth ?? 320,
-                        maxHeight: contentHeightAutoResizable ? undefined : tooltipHeight,
-                        overflowY: contentHeightAutoResizable ? undefined : 'auto'
+                    tooltipWidth={tooltipWidth}
+                    tooltipHeight={tooltipHeight}
+                    contentHeightAutoResizable={contentHeightAutoResizable}
+                    borderRadius={borderRadius}
+                    borderWidth={borderWidth}
+                    borderColor={borderColor}
+                    borderStyle={borderStyle}
+                    buildBoxShadow={buildBoxShadow}
+                    buildPadding={buildPadding}
+                    getTransition={getTransition}
+                    isAnimating={isAnimating}
+                    isVisible={isVisible}
+                    getAnimationTransform={getAnimationTransform}
+                    arrowSize={arrowSize}
+                    arrowColor={arrowColor}
+                    tooltipContent={tooltipContent}
+                />
+            )}
+            {(isVisible || isAnimating) && escapeContainer && createPortal(
+                <TooltipContent
+                    tooltipRef={tooltipRef}
+                    arrowRef={arrowRef}
+                    onMouseEnter={() => {
+                        if (hideTimeout.current) clearTimeout(hideTimeout.current);
+                        if (showTimeout.current) clearTimeout(showTimeout.current);
+                        setIsTooltipHovered(true);
                     }}
-                >
-                    <div
-                        ref={arrowRef}
-                        style={{
-                            position: 'absolute',
-                            width: arrowSize,
-                            height: arrowSize,
-                            background: arrowColor || '#fff',
-                            transform: 'rotate(45deg)',
-                            zIndex: -1
-                        }}
-                    />
-                    <div 
-                        style={{
-                            margin: 0,
-                            padding: 0,
-                            lineHeight: 'normal'
-                        }}
-                        dangerouslySetInnerHTML={{ __html: sanitizeHTML(tooltipContent) }} 
-                    />
-                </div>
+                    onMouseLeave={() => {
+                        if (showTimeout.current) clearTimeout(showTimeout.current);
+                        setIsTooltipHovered(false);
+                    }}
+                    tooltipWidth={tooltipWidth}
+                    tooltipHeight={tooltipHeight}
+                    contentHeightAutoResizable={contentHeightAutoResizable}
+                    borderRadius={borderRadius}
+                    borderWidth={borderWidth}
+                    borderColor={borderColor}
+                    borderStyle={borderStyle}
+                    buildBoxShadow={buildBoxShadow}
+                    buildPadding={buildPadding}
+                    getTransition={getTransition}
+                    isAnimating={isAnimating}
+                    isVisible={isVisible}
+                    getAnimationTransform={getAnimationTransform}
+                    arrowSize={arrowSize}
+                    arrowColor={arrowColor}
+                    tooltipContent={tooltipContent}
+                />,
+                document.body
             )}
         </div>
     );
