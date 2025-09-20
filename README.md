@@ -103,6 +103,12 @@ Examples of tooltips are found in : solution/examples/HTMLTooltipExamples.html
 | **Padding Bottom** | Number | 12px | Bottom padding inside the tooltip |
 | **Padding Left** | Number | 12px | Left padding inside the tooltip |
 
+### Container Behavior
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| **Escape Container** | Yes/No | `false` | Allow tooltip to escape parent container boundaries (useful for galleries) |
+
 ## 🎨 Styling Examples
 
 ### Basic HTML Tooltip
@@ -201,6 +207,11 @@ The component automatically:
 - Adjust `Tooltip Offset` to create more space
 - Try different `Placement` values
 - Check for container overflow settings
+
+**Tooltip cut off in galleries:**
+- Set `Escape Container` to `true`
+- This renders tooltip outside gallery boundaries
+- Allows tooltip to exceed gallery item dimensions
 
 **Styling not applied:**
 - Verify HTML syntax in `Tooltip Content`
